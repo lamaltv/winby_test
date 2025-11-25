@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Создание розыгрыша</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f9fa;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        header {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid #e1e5e9;
+            transition: all 0.3s ease;
+        }
+
+        header.scrolled {
+            background: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        /* Адаптивность для мобильных */
+        @media (max-width: 480px) {
+            header {
+                padding: 10px 16px;
+            }
+
+            .container {
+                padding: 70px 16px 16px 16px;
+            }
+        }
+
+        .container {
+            max-width: 100%;
+            padding: 80px 20px 20px 20px; /* Увеличиваем верхний отступ для шапки */
+           }
+
+        .step {
+            display: none;
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+        }
+
+        .step.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .step-header {
+            margin-bottom: 24px;
+        }
+
+        .step-title {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #1a1a1a;
+        }
+
+        .step-description {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #1a1a1a;
+            font-size: 14px;
+        }
+
+        .required::after {
+            content: " *";
+            color: #ff4444;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.2s ease;
+            background: white;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 3px rgba(0,123,255,0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 40px 20px;
+            border: 2px dashed #e1e5e9;
+            border-radius: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: #fafbfc;
+        }
+
+        .file-input-label:hover {
+            border-color: #007bff;
+            background: #f0f8ff;
+        }
+
+        .file-input-label.has-file {
+            border-color: #28a745;
+            background: #f8fff9;
+        }
+
+        .file-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .prize-section {
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            background: #fafbfc;
+        }
+
+        .prize-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .prize-title {
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .btn-remove {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-remove:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .navigation {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 24px;
+            padding-top: 20px;
+            border-top: 1px solid #e1e5e9;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            min-width: 120px;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #545b62;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #1e7e34;
+        }
+
+        .progress-bar {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            position: relative;
+        }
+
+        .progress-bar::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #e1e5e9;
+            z-index: 1;
+        }
+
+        .progress-step {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            flex: 1;
+        }
+
+        .step-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #e1e5e9;
+            color: #666;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .step-circle.active {
+            background: #007bff;
+            color: white;
+        }
+
+        .step-circle.completed {
+            background: #28a745;
+            color: white;
+        }
+
+        .step-label {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .step-label.active {
+            color: #007bff;
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .error-message {
+            color: #ff4444;
+            font-size: 12px;
+            margin-top: 4px;
+            display: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .channel-item {
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .channel-item:hover {
+            border-color: #007bff;
+        }
+
+        .channel-checkbox {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #007bff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .channel-checkbox > div {
+            width: 12px;
+            height: 12px;
+            background: #007bff;
+            border-radius: 50%;
+            display: none;
+        }
+
+        .btn-create-raffle {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: auto;
+            min-width: 160px;
+        }
+
+        .btn-create-raffle:hover {
+            background: #1e7e34;
+        }
+
+        /* Стили для модального окна профиля */
+        .profile-stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .profile-stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .profile-stat-number {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .profile-stat-label {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .profile-btn {
+            transition: all 0.2s ease;
+        }
+
+        .profile-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .channel-item-profile {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #e1e5e9;
+        }
+
+        .raffle-item-profile {
+            background: white;
+            padding: 16px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid #e1e5e9;
+            transition: all 0.2s ease;
+        }
+
+        .raffle-item-profile:hover {
+            border-color: #007bff;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <!-- Шапка сайта -->
+    <header style="position: fixed; top: 0; left: 0; right: 0; background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.1); z-index: 1000; padding: 12px 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; max-width: 100%;">
+            <!-- Логотип слева -->
+            <div style="display: flex; align-items: center;">
+                <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-right: 12px; color: white; font-weight: bold; font-size: 14px;">
+                    W
+                </div>
+                <div style="font-weight: 700; font-size: 18px; color: #1a1a1a;">
+                    Winby
+                </div>
+            </div>
+
+            <!-- Кнопка профиля справа -->
+            <button class="btn btn-secondary" onclick="showProfile()"
+                    style="padding: 8px 12px; border-radius: 8px; display: flex; align-items: center; gap: 8px; font-size: 14px;">
+                <span>👤</span>
+                <span>Профиль</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Progress Bar -->
+        <div class="progress-bar">
+            <div class="progress-step">
+                <div class="step-circle active" id="step1-circle">1</div>
+                <div class="step-label active">Основное</div>
+            </div>
+            <div class="progress-step">
+                <div class="step-circle" id="step2-circle">2</div>
+                <div class="step-label">Призы</div>
+            </div>
+            <div class="progress-step">
+                <div class="step-circle" id="step3-circle">3</div>
+                <div class="step-label">Настройки</div>
+            </div>
+            <div class="progress-step">
+                <div class="step-circle" id="step4-circle">4</div>
+                <div class="step-label">Каналы</div>
+            </div>
+            <div class="progress-step">
+                <div class="step-circle" id="step5-circle">5</div>
+                <div class="step-label">Проверка</div>
+            </div>
+        </div>
+
+        <!-- Step 1: Basic Information -->
+        <div id="step1" class="step active">
+            <div class="step-header">
+                <h2 class="step-title">Основная информация</h2>
+                <p class="step-description">Заполните основную информацию о вашем розыгрыше</p>
+            </div>
+
+            <div class="form-group">
+                <label class="required">Медиа контент</label>
+                <div class="file-input-wrapper">
+                    <input type="file" id="media" class="file-input" accept="image/*,video/*">
+                    <label for="media" class="file-input-label" id="media-label">
+                        <span class="file-icon">📷</span>
+                        <span id="media-text">Нажмите чтобы загрузить фото или видео</span>
+                        <div class="error-message" id="media-error">Пожалуйста, загрузите медиа файл</div>
+                    </label>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="title" class="required">Название розыгрыша</label>
+                <input type="text" id="title" placeholder="Введите название розыгрыша" required>
+                <div class="error-message" id="title-error">Пожалуйста, введите название розыгрыша</div>
+            </div>
+
+            <div class="form-group">
+                <label for="description" class="required">Описание розыгрыша</label>
+                <textarea id="description" placeholder="Опишите ваш розыгрыш, правила участия и т.д." required></textarea>
+                <div class="error-message" id="description-error">Пожалуйста, введите описание розыгрыша</div>
+            </div>
+
+            <div class="navigation">
+                <div></div>
+                <button class="btn btn-primary" onclick="validateStep1()">Далее</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Prizes -->
+        <div id="step2" class="step">
+            <div class="step-header">
+                <h2 class="step-title">Призы розыгрыша</h2>
+                <p class="step-description">Добавьте призы для победителей. Можно указать диапазон мест для одинаковых призов</p>
+            </div>
+
+            <div id="prizes-container">
+                <div class="prize-section">
+                    <div class="prize-header">
+                        <h3 class="prize-title">Приз за 1 место</h3>
+                        <button class="btn-remove" onclick="removePrize(this)" disabled>Удалить</button>
+                    </div>
+                    <div class="form-group">
+                        <label class="required">Диапазон мест</label>
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <div style="flex: 1;">
+                                <label style="font-size: 12px; color: #666;">С места</label>
+                                <input type="number" class="prize-from" value="1" min="1" max="100000" required style="width: 100%;">
+                            </div>
+                            <div style="padding-top: 20px;">—</div>
+                            <div style="flex: 1;">
+                                <label style="font-size: 12px; color: #666;">По место</label>
+                                <input type="number" class="prize-to" value="1" min="1" max="100000" required style="width: 100%;">
+                            </div>
+                        </div>
+                        <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                            Например: с 1 по 1 - только 1 место, с 10 по 30 - 21 одинаковый приз
+                        </small>
+                        <div class="error-message">Пожалуйста, укажите корректный диапазон</div>
+                    </div>
+                    <div class="form-group">
+                        <label class="required">Название приза</label>
+                        <input type="text" class="prize-name" placeholder="Например: iPhone 15 Pro" required>
+                        <div class="error-message">Пожалуйста, введите название приза</div>
+                    </div>
+                    <div class="form-group">
+                        <label>Описание приза (опционально)</label>
+                        <input type="text" class="prize-description" placeholder="Дополнительная информация о призе">
+                    </div>
+                </div>
+            </div>
+
+            <button class="btn btn-secondary" onclick="addPrize()" style="width: 100%; margin-bottom: 20px;">
+                + Добавить приз
+            </button>
+
+            <div style="background: #e3f2fd; padding: 12px; border-radius: 8px; margin-bottom: 16px; border-left: 4px solid #2196f3;">
+                <div style="display: flex; align-items: center; margin-bottom: 8px;">
+                    <span style="font-size: 18px; margin-right: 8px;">💡</span>
+                    <strong>Совет по настройке призов</strong>
+                </div>
+                <div style="font-size: 14px; color: #1565c0;">
+                    • Убедитесь, что общее количество призовых мест не превышает количество билетов<br>
+                    • Можно указать один приз для диапазона мест (например: с 10 по 30)<br>
+                    • Система автоматически создаст нужное количество записей
+                </div>
+            </div>
+
+            <div class="navigation">
+                <button class="btn btn-secondary" onclick="previousStep(2)">Назад</button>
+                <button class="btn btn-primary" onclick="validateStep2()">Далее</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Settings -->
+        <div id="step3" class="step">
+            <div class="step-header">
+                <h2 class="step-title">Настройки розыгрыша</h2>
+                <p class="step-description">Настройте параметры проведения розыгрыша</p>
+            </div>
+
+            <div class="form-group">
+                <label for="ticket-type" class="required">Тип билетов</label>
+                <select id="ticket-type" required onchange="toggleTicketFields()">
+                    <option value="limited">Ограниченное количество</option>
+                    <option value="unlimited">Неограниченное количество</option>
+                </select>
+            </div>
+
+            <div class="form-group" id="max-tickets-group">
+                <label for="max-tickets" class="required">Количество билетов</label>
+                <input type="number" id="max-tickets" value="100" min="1" max="100000" required>
+                <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                    Максимальное количество билетов для продажи
+                </small>
+                <div class="error-message" id="max-tickets-error">Пожалуйста, укажите количество билетов</div>
+            </div>
+
+            <div class="form-group" id="predicted-tickets-group" style="display: none;">
+                <label for="predicted-tickets" class="required">Прогнозируемое количество билетов</label>
+                <input type="number" id="predicted-tickets" value="100" min="10" max="100000" required>
+                <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                    Используется для определения победных билетов. Можно добавить больше билетов позже.
+                </small>
+                <div class="error-message" id="predicted-tickets-error">Пожалуйста, укажите прогнозируемое количество</div>
+            </div>
+
+            <div class="form-group">
+                <label for="ticket-price" class="required">Цена за билет (руб.)</label>
+                <input type="number" id="ticket-price" value="0" min="0" max="100000" step="1" required>
+                <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                    Укажите 0 для бесплатного участия
+                </small>
+                <div class="error-message" id="ticket-price-error">Пожалуйста, укажите корректную цену</div>
+            </div>
+
+            <div class="form-group">
+                <label for="start-date">Дата начала розыгрыша</label>
+                <input type="datetime-local" id="start-date">
+                <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                    Оставьте пустым для начала сразу после создания
+                </small>
+            </div>
+
+            <div class="form-group">
+                <label for="end-date">Дата завершения розыгрыша</label>
+                <input type="datetime-local" id="end-date">
+                <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                    Для неограниченных розыгрышей - обязательная дата завершения
+                </small>
+                <div class="error-message" id="end-date-error">Для неограниченных розыгрышей укажите дату завершения</div>
+            </div>
+
+            <div class="navigation">
+                <button class="btn btn-secondary" onclick="previousStep(3)">Назад</button>
+                <button class="btn btn-primary" onclick="validateStep3()">Далее</button>
+            </div>
+        </div>
+
+        <!-- Step 4: Channel Selection -->
+        <div id="step4" class="step">
+            <div class="step-header">
+                <h2 class="step-title">Выбор каналов</h2>
+                <p class="step-description">Выберите каналы для публикации розыгрыша</p>
+            </div>
+
+            <div class="form-group">
+                <label>Каналы для публикации:</label>
+                <div id="channels-list">
+                    <div class="loading">Загрузка каналов...</div>
+                </div>
+                <div class="error-message" id="channels-error">Пожалуйста, выберите хотя бы один канал</div>
+            </div>
+
+            <div style="background: #f0f8ff; padding: 16px; border-radius: 12px; margin: 20px 0;">
+                <h4 style="margin-bottom: 8px;">📢 Нет каналов?</h4>
+                <p style="margin-bottom: 12px; color: #666; font-size: 14px;">
+                    Добавьте бота в ваш канал как администратора и перешлите любое сообщение из канала боту.
+                </p>
+                <button class="btn btn-secondary" onclick="openChannelsInstruction()" style="width: 100%;">
+                    📋 Инструкция по добавлению каналов
+                </button>
+            </div>
+
+            <div class="navigation">
+                <button class="btn btn-secondary" onclick="previousStep(4)">Назад</button>
+                <button class="btn btn-primary" onclick="validateStep4()">Проверить</button>
+            </div>
+        </div>
+
+        <!-- Step 5: Review -->
+        <div id="step5" class="step">
+            <div class="step-header">
+                <h2 class="step-title">Проверка данных</h2>
+                <p class="step-description">Проверьте все данные перед созданием розыгрыша</p>
+            </div>
+
+            <div id="review-content" style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 20px;">
+                <div class="loading">Загрузка данных...</div>
+            </div>
+
+            <div style="background: #fff3cd; padding: 16px; border-radius: 12px; margin: 20px 0; border: 1px solid #ffeaa7;">
+                <h4 style="margin-bottom: 8px; color: #856404;">⚠️ Внимание</h4>
+                <p style="margin-bottom: 0; color: #856404; font-size: 14px;">
+                    После создания розыгрыш будет автоматически опубликован в выбранных каналах.
+                    Проверьте все данные перед подтверждением.
+                </p>
+            </div>
+
+            <div class="navigation">
+                <button class="btn btn-secondary" onclick="previousStep(5)">Назад</button>
+                <button class="btn btn-success btn-create-raffle" onclick="createRaffle()">✅ Создать розыгрыш</button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+            <p>Создаем розыгрыш...</p>
+        </div>
+    </div>
+
+    <!-- Модальное окно профиля -->
+    <div id="profileModal" class="step" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: white; z-index: 1001; overflow-y: auto;">
+        <div class="container">
+            <!-- Заголовок и кнопка закрытия -->
+            <div class="step-header">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <h2 class="step-title">👤 Ваш профиль</h2>
+                    <button class="btn btn-secondary" onclick="hideProfile()"
+                            style="margin: 0; padding: 10px; border-radius: 50%; width: 40px; min-width: 40px !important; height: 40px; display: flex; align-items: center; justify-content: center;">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <!-- Информация о пользователе -->
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 24px;">
+                <div style="display: flex; align-items: center; margin-bottom: 16px;">
+                    <div style="width: 60px; height: 60px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white; margin-right: 16px;">
+                        👤
+                    </div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 18px;" id="profile-user-name">Пользователь</div>
+                        <div style="color: #666; font-size: 14px;" id="profile-user-username">@username</div>
+                    </div>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; font-size: 14px;">
+                    <div>
+                        <div style="color: #666;">ID:</div>
+                        <div style="font-weight: 500;" id="profile-user-id">-</div>
+                    </div>
+                    <div>
+                        <div style="color: #666;">Зарегистрирован:</div>
+                        <div style="font-weight: 500;" id="profile-user-created">-</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Статистика -->
+            <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 24px; border-radius: 16px; margin-bottom: 24px;">
+                <h3 style="margin-bottom: 20px; color: white;">📊 Статистика</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div style="text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="stats-total-raffles">0</div>
+                        <div style="font-size: 14px; opacity: 0.9;">Розыгрышей</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="stats-active-raffles">0</div>
+                        <div style="font-size: 14px; opacity: 0.9;">Активных</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="stats-tickets-sold">0</div>
+                        <div style="font-size: 14px; opacity: 0.9;">Билетов продано</div>
+                    </div>
+                    <div style="text-align: center;">
+                        <div style="font-size: 24px; font-weight: bold;" id="stats-revenue">0 ₽</div>
+                        <div style="font-size: 14px; opacity: 0.9;">Выручка</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Мои каналы -->
+            <div style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="margin: 0;">📢 Мои каналы</h3>
+                    <div style="font-size: 14px; color: #666;" id="profile-channels-count">0 каналов</div>
+                </div>
+                <div id="profile-channels-list">
+                    <div class="loading">Загрузка каналов...</div>
+                </div>
+                <button class="btn btn-primary" onclick="openChannelsInstruction()" style="width: 100%; margin-top: 12px;">
+                    ➕ Добавить канал
+                </button>
+            </div>
+
+            <!-- Последние розыгрыши -->
+            <div style="margin-bottom: 24px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h3 style="margin: 0;">🎁 Последние розыгрыши</h3>
+                    <div style="font-size: 14px; color: #666;" id="profile-raffles-count">0 розыгрышей</div>
+                </div>
+                <div id="profile-raffles-list">
+                    <div class="loading">Загрузка розыгрышей...</div>
+                </div>
+            </div>
+
+            <!-- Быстрые действия -->
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 12px; margin-bottom: 40px;">
+                <h4 style="margin-bottom: 16px;">⚡ Быстрые действия</h4>
+                <button class="btn btn-primary" onclick="hideProfileAndCreateRaffle()" style="width: 100%; margin-bottom: 12px;">
+                    🎫 Создать новый розыгрыш
+                </button>
+                <button class="btn btn-secondary" onclick="openChannelsManagement()" style="width: 100%;">
+                    📋 Управление каналами в боте
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const tg = window.Telegram.WebApp;
+        let userData = null;
+        let botUsername = '';
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            if (isTelegramWebApp()) {
+                // Режим Telegram WebApp
+                tg.expand();
+                tg.ready();
+
+                // Получаем данные пользователя
+                const initData = tg.initDataUnsafe;
+                if (initData.user) {
+                    userData = initData.user;
+                    console.log('User data:', userData);
+                }
+
+                // Настройка обработчиков
+                setupEventListeners();
+                updateProgressBar();
+                initHeaderEffects();
+                toggleTicketFields();
+            } else {
+                // Режим браузера (для тестирования)
+                console.log('Running in browser mode');
+                // Можно добавить тестовые данные
+                userData = {
+                    id: 123456789,
+                    first_name: 'Test',
+                    username: 'test_user'
+                };
+                setupEventListeners();
+
+                // Показываем предупреждение в браузере
+                showBrowserWarning();
+            }
+        });
+
+        function showBrowserWarning() {
+            const warning = document.createElement('div');
+            warning.style.cssText = `
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                background: #ff6b6b;
+                color: white;
+                padding: 10px;
+                text-align: center;
+                z-index: 10000;
+                font-size: 14px;
+            `;
+            warning.textContent = '⚠️ Это приложение предназначено для использования в Telegram. Некоторые функции могут работать некорректно.';
+            document.body.appendChild(warning);
+        }
+
+        function setupEventListeners() {
+            // Обработчик изменения файла
+            document.getElementById('media').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                const label = document.getElementById('media-label');
+                const text = document.getElementById('media-text');
+
+                if (file) {
+                    label.classList.add('has-file');
+                    text.textContent = `Выбран файл: ${file.name}`;
+                } else {
+                    label.classList.remove('has-file');
+                    text.textContent = 'Нажмите чтобы загрузить фото или видео';
+                }
+            });
+
+            // Обработчик изменения типа билетов
+            document.getElementById('ticket-type').addEventListener('change', function() {
+                const maxTicketsGroup = document.getElementById('max-tickets-group');
+                if (this.value === 'limited') {
+                    maxTicketsGroup.style.display = 'block';
+                } else {
+                    maxTicketsGroup.style.display = 'none';
+                }
+            });
+
+            // Изначально скрываем группу максимальных билетов если выбран unlimited
+            document.getElementById('max-tickets-group').style.display = 'block';
+            setupPrizeRangeListeners();
+        }
+
+        function showStep(step) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            document.getElementById(`step${step}`).classList.add('active');
+            currentStep = step;
+            updateProgressBar();
+
+            // Скролл наверх с плавной анимацией
+            window.scrollTo({
+                top: 0,
+                behavior: 'smooth'
+            });
+
+            // При показе шага 4 загружаем каналы
+            if (step === 4) {
+                loadUserChannels();
+            }
+        }
+
+        function updateProgressBar() {
+            for (let i = 1; i <= 5; i++) {
+                const circle = document.getElementById(`step${i}-circle`);
+                const label = circle.parentElement.querySelector('.step-label');
+
+                if (i < currentStep) {
+                    circle.className = 'step-circle completed';
+                    label.className = 'step-label';
+                } else if (i === currentStep) {
+                    circle.className = 'step-circle active';
+                    label.className = 'step-label active';
+                } else {
+                    circle.className = 'step-circle';
+                    label.className = 'step-label';
+                }
+            }
+        }
+
+        function validateStep1() {
+            let isValid = true;
+
+            // Проверка медиа
+            const mediaFile = document.getElementById('media').files[0];
+            if (!mediaFile) {
+                document.getElementById('media-error').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('media-error').style.display = 'none';
+            }
+
+            // Проверка названия
+            const title = document.getElementById('title').value.trim();
+            if (!title) {
+                document.getElementById('title-error').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('title-error').style.display = 'none';
+            }
+
+            // Проверка описания
+            const description = document.getElementById('description').value.trim();
+            if (!description) {
+                document.getElementById('description-error').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('description-error').style.display = 'none';
+            }
+
+            if (isValid) {
+                showStep(2);
+            }
+
+            return isValid;
+        }
+
+        function validateStep2() {
+            let isValid = true;
+
+            // Проверка всех призов
+            const prizeSections = document.querySelectorAll('.prize-section');
+            const usedRanges = new Set();
+            let totalPrizePlaces = 0;
+
+            prizeSections.forEach((section, index) => {
+                const fromInput = section.querySelector('.prize-from');
+                const toInput = section.querySelector('.prize-to');
+                const prizeName = section.querySelector('.prize-name').value.trim();
+                const errorElement = section.querySelector('.error-message');
+
+                const from = parseInt(fromInput.value);
+                const to = parseInt(toInput.value);
+
+                // Сбрасываем ошибку
+                errorElement.style.display = 'none';
+
+                // Проверка диапазона
+                if (!from || !to || from < 1 || to < 1 || from > to) {
+                    errorElement.textContent = 'Пожалуйста, укажите корректный диапазон (с ≤ по)';
+                    errorElement.style.display = 'block';
+                    isValid = false;
+                    return;
+                }
+
+                // Подсчитываем общее количество призовых мест
+                const prizePlaces = to - from + 1;
+                totalPrizePlaces += prizePlaces;
+
+                // Проверка пересечения диапазонов
+                for (let i = from; i <= to; i++) {
+                    if (usedRanges.has(i)) {
+                        errorElement.textContent = `Место ${i} уже используется в другом призе`;
+                        errorElement.style.display = 'block';
+                        isValid = false;
+                        return;
+                    }
+                    usedRanges.add(i);
+                }
+
+                // Проверка названия приза
+                if (!prizeName) {
+                    errorElement.textContent = 'Пожалуйста, введите название приза';
+                    errorElement.style.display = 'block';
+                    isValid = false;
+                    return;
+                }
+            });
+
+            // Проверяем что количество призовых мест не превышает количество билетов
+            const ticketType = document.getElementById('ticket-type').value;
+            let maxTickets = 0;
+
+            if (ticketType === 'limited') {
+                maxTickets = parseInt(document.getElementById('max-tickets').value) || 0;
+            } else {
+                maxTickets = parseInt(document.getElementById('predicted-tickets').value) || 0;
+            }
+
+            if (maxTickets > 0 && totalPrizePlaces > maxTickets) {
+                alert(`⚠️ Внимание: Вы указали ${totalPrizePlaces} призовых мест, но только ${maxTickets} билетов.\n\nСистема автоматически скорректирует количество призов.`);
+                // Не блокируем отправку, просто предупреждаем
+            }
+
+            if (isValid) {
+                showStep(3);
+            }
+
+            return isValid;
+        }
+
+        function validateStep3() {
+            let isValid = true;
+
+            const ticketType = document.getElementById('ticket-type').value;
+
+            // Проверка количества билетов
+            if (ticketType === 'limited') {
+                const maxTickets = document.getElementById('max-tickets').value;
+                if (!maxTickets || maxTickets < 1) {
+                    document.getElementById('max-tickets-error').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('max-tickets-error').style.display = 'none';
+                }
+            } else {
+                const predictedTickets = document.getElementById('predicted-tickets').value;
+                if (!predictedTickets || predictedTickets < 10) {
+                    document.getElementById('predicted-tickets-error').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('predicted-tickets-error').style.display = 'none';
+                }
+
+                // Для неограниченных проверяем дату завершения
+                const endDate = document.getElementById('end-date').value;
+                if (!endDate) {
+                    document.getElementById('end-date-error').style.display = 'block';
+                    isValid = false;
+                } else {
+                    document.getElementById('end-date-error').style.display = 'none';
+                }
+            }
+
+            // Проверка цены
+            const ticketPrice = document.getElementById('ticket-price').value;
+            if (ticketPrice === '' || ticketPrice < 0) {
+                document.getElementById('ticket-price-error').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('ticket-price-error').style.display = 'none';
+            }
+
+            if (isValid) {
+                showStep(4);
+            }
+
+            return isValid;
+        }
+
+        function validateStep4() {
+            let isValid = true;
+
+            // Проверяем, что выбран хотя бы один канал
+            const selectedChannels = document.querySelectorAll('.channel-item .channel-checkbox > div[style*="block"]');
+
+            if (selectedChannels.length === 0) {
+                document.getElementById('channels-error').style.display = 'block';
+                isValid = false;
+            } else {
+                document.getElementById('channels-error').style.display = 'none';
+            }
+
+            if (isValid) {
+                showStep(5);
+                loadReviewData();
+            }
+
+            return isValid;
+        }
+
+        function previousStep(current) {
+            if (current === 5) {
+                showStep(4);
+            } else if (current === 4) {
+                showStep(3);
+            } else if (current === 3) {
+                showStep(2);
+            } else if (current === 2) {
+                showStep(1);
+            }
+        }
+
+        function addPrize() {
+            const container = document.getElementById('prizes-container');
+            const prizeCount = container.children.length + 1;
+
+            const prizeSection = document.createElement('div');
+            prizeSection.className = 'prize-section';
+            prizeSection.innerHTML = `
+                <div class="prize-header">
+                    <h3 class="prize-title">Приз #${prizeCount}</h3>
+                    <button class="btn-remove" onclick="removePrize(this)">Удалить</button>
+                </div>
+                <div class="form-group">
+                    <label class="required">Диапазон мест</label>
+                    <div style="display: flex; gap: 10px; align-items: center;">
+                        <div style="flex: 1;">
+                            <label style="font-size: 12px; color: #666;">С места</label>
+                            <input type="number" class="prize-from" value="${prizeCount}" min="1" max="100000" required style="width: 100%;">
+                        </div>
+                        <div style="padding-top: 20px;">—</div>
+                        <div style="flex: 1;">
+                            <label style="font-size: 12px; color: #666;">По место</label>
+                            <input type="number" class="prize-to" value="${prizeCount}" min="1" max="100000" required style="width: 100%;">
+                        </div>
+                    </div>
+                    <small style="color: #666; font-size: 12px; display: block; margin-top: 4px;">
+                        Например: с 1 по 1 - только 1 место, с 10 по 30 - 21 одинаковый приз
+                    </small>
+                    <div class="error-message">Пожалуйста, укажите корректный диапазон</div>
+                </div>
+                <div class="form-group">
+                    <label class="required">Название приза</label>
+                    <input type="text" class="prize-name" placeholder="Например: iPhone 15 Pro" required>
+                    <div class="error-message">Пожалуйста, введите название приза</div>
+                </div>
+                <div class="form-group">
+                    <label>Описание приза (опционально)</label>
+                    <input type="text" class="prize-description" placeholder="Дополнительная информация о призе">
+                </div>
+            `;
+
+            container.appendChild(prizeSection);
+            updateRemoveButtons();
+            updatePrizeTitles();
+        }
+
+        function removePrize(button) {
+            const container = document.getElementById('prizes-container');
+            if (container.children.length > 1) {
+                button.closest('.prize-section').remove();
+                updateRemoveButtons();
+                updatePrizeTitles();
+            }
+        }
+
+        function updateRemoveButtons() {
+            const container = document.getElementById('prizes-container');
+            const removeButtons = container.querySelectorAll('.btn-remove');
+
+            removeButtons.forEach((button, index) => {
+                button.disabled = index === 0;
+            });
+        }
+
+        function updatePrizeTitles() {
+            const container = document.getElementById('prizes-container');
+            const prizeSections = container.querySelectorAll('.prize-section');
+
+            prizeSections.forEach((section, index) => {
+                const title = section.querySelector('.prize-title');
+                const fromInput = section.querySelector('.prize-from');
+                const toInput = section.querySelector('.prize-to');
+
+                const from = parseInt(fromInput.value) || (index + 1);
+                const to = parseInt(toInput.value) || (index + 1);
+
+                if (from === to) {
+                    title.textContent = `Приз за ${from} место`;
+                } else {
+                    title.textContent = `Приз с ${from} по ${to} место`;
+                }
+            });
+        }
+
+        // Добавьте обработчики изменения диапазонов
+        function setupPrizeRangeListeners() {
+            document.addEventListener('input', function(e) {
+                if (e.target.classList.contains('prize-from') || e.target.classList.contains('prize-to')) {
+                    updatePrizeTitles();
+                }
+            });
+        }
+
+        // Переключение полей в зависимости от типа билетов
+        function toggleTicketFields() {
+            const ticketType = document.getElementById('ticket-type').value;
+            const maxTicketsGroup = document.getElementById('max-tickets-group');
+            const predictedTicketsGroup = document.getElementById('predicted-tickets-group');
+            const endDateError = document.getElementById('end-date-error');
+
+            if (ticketType === 'limited') {
+                maxTicketsGroup.style.display = 'block';
+                predictedTicketsGroup.style.display = 'none';
+                endDateError.style.display = 'none';
+            } else {
+                maxTicketsGroup.style.display = 'none';
+                predictedTicketsGroup.style.display = 'block';
+                // Для неограниченных показываем предупреждение о дате
+                endDateError.style.display = 'block';
+            }
+        }
+
+        async function loadUserChannels() {
+            try {
+                const response = await fetch(`/api/user/${userData.id}`);
+                const userInfo = await response.json();
+                const channelsList = document.getElementById('channels-list');
+
+                if (userInfo.bot_username) {
+                    botUsername = userInfo.bot_username;
+                }
+
+                if (userInfo.channels && userInfo.channels.length > 0) {
+                    channelsList.innerHTML = '';
+
+                    userInfo.channels.forEach(channel => {
+                        const channelElement = document.createElement('div');
+                        channelElement.className = 'channel-item';
+                        channelElement.style.cssText = `
+                            border: 2px solid #e1e5e9;
+                            border-radius: 12px;
+                            padding: 16px;
+                            margin-bottom: 12px;
+                            cursor: pointer;
+                            transition: all 0.2s ease;
+                        `;
+
+                        // Сохраняем ID канала в data-атрибуте
+                        channelElement.setAttribute('data-channel-id', channel.channel_id);
+                        channelElement.setAttribute('data-channel-name', channel.channel_name);
+
+                        channelElement.innerHTML = `
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <div>
+                                    <div style="font-weight: 600; margin-bottom: 4px;">${channel.channel_name}</div>
+                                    <div style="color: #666; font-size: 14px;">
+                                        ${channel.channel_username ? `@${channel.channel_username}` : `ID: ${channel.channel_id}`}
+                                    </div>
+                                </div>
+                                <div class="channel-checkbox" style="width: 20px; height: 20px; border: 2px solid #007bff; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+                                    <div style="width: 12px; height: 12px; background: #007bff; border-radius: 50%; display: none;"></div>
+                                </div>
+                            </div>
+                        `;
+
+                        channelElement.addEventListener('click', function() {
+                            const checkbox = this.querySelector('.channel-checkbox > div');
+                            if (checkbox.style.display === 'none') {
+                                checkbox.style.display = 'block';
+                                this.style.borderColor = '#007bff';
+                                this.style.background = '#f0f8ff';
+                            } else {
+                                checkbox.style.display = 'none';
+                                this.style.borderColor = '#e1e5e9';
+                                this.style.background = 'white';
+                            }
+                        });
+
+                        // Автоматически выбираем первый канал
+                        if (userInfo.channels.length === 1) {
+                            setTimeout(() => channelElement.click(), 100);
+                        }
+
+                        channelsList.appendChild(channelElement);
+                    });
+                } else {
+                    channelsList.innerHTML = `
+                        <div style="text-align: center; padding: 40px 20px; color: #666;">
+                            <div style="font-size: 48px; margin-bottom: 16px;">📺</div>
+                            <div style="font-weight: 600; margin-bottom: 8px;">Каналы не найдены</div>
+                            <div>Добавьте каналы для публикации розыгрышей</div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading channels:', error);
+                document.getElementById('channels-list').innerHTML = `
+                    <div style="text-align: center; padding: 20px; color: #ff4444;">
+                        Ошибка загрузки каналов
+                    </div>
+                `;
+            }
+        }
+
+        function openChannelsInstruction() {
+            if (botUsername) {
+                tg.openTelegramLink(`https://t.me/${botUsername}?start=channels_help`);
+            } else {
+                // Fallback - используем данные из Telegram WebApp
+                const startParam = tg.initDataUnsafe.start_param;
+                if (startParam) {
+                    tg.openTelegramLink(`https://t.me/${startParam}?start=channels_help`);
+                } else {
+                    tg.showPopup({
+                        title: 'Ошибка',
+                        message: 'Не удалось определить бота',
+                        buttons: [{ type: 'ok' }]
+                    });
+                }
+            }
+        }
+
+        function loadReviewData() {
+            const reviewContent = document.getElementById('review-content');
+
+            try {
+                // Собираем все данные формы
+                const formData = {
+                    // Основные данные
+                    title: document.getElementById('title').value,
+                    description: document.getElementById('description').value,
+
+                    // Призы
+                    prizes: [],
+
+                    // Настройки
+                    ticketType: document.getElementById('ticket-type').value,
+                    maxTickets: document.getElementById('ticket-type').value === 'limited' ? document.getElementById('max-tickets').value : 'Неограниченно',
+                    ticketPrice: document.getElementById('ticket-price').value,
+                    startDate: document.getElementById('start-date').value || 'Сразу после создания',
+                    endDate: document.getElementById('end-date').value || 'По продаже билетов',
+
+                    // Каналы
+                    channels: []
+                };
+
+                // Получаем файл медиа для превью
+                const mediaFile = document.getElementById('media').files[0];
+                let mediaPreview = 'Не загружено';
+
+                if (mediaFile) {
+                    if (mediaFile.type.startsWith('image/')) {
+                        mediaPreview = `<img src="${URL.createObjectURL(mediaFile)}" style="max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 8px;">`;
+                    } else if (mediaFile.type.startsWith('video/')) {
+                        mediaPreview = `<video src="${URL.createObjectURL(mediaFile)}" style="max-width: 100%; max-height: 200px; border-radius: 8px; margin-top: 8px;" controls></video>`;
+                    }
+                }
+
+                // Собираем призы (ИСПРАВЛЕННАЯ ЧАСТЬ)
+                const prizeSections = document.querySelectorAll('.prize-section');
+                formData.prizes = [];
+
+                prizeSections.forEach((section) => {
+                    const fromInput = section.querySelector('.prize-from');
+                    const toInput = section.querySelector('.prize-to');
+                    const prizeNameInput = section.querySelector('.prize-name');
+                    const prizeDescInput = section.querySelector('.prize-description');
+
+                    if (prizeNameInput && prizeNameInput.value.trim()) {
+                        const from = parseInt(fromInput.value);
+                        const to = parseInt(toInput.value);
+
+                        // Создаем отдельную запись для каждого места в диапазоне
+                        for (let place = from; place <= to; place++) {
+                            formData.prizes.push({
+                                place: place,
+                                prize_name: prizeNameInput.value.trim(),
+                                prize_description: prizeDescInput ? prizeDescInput.value.trim() : ''
+                            });
+                        }
+                    }
+                });
+
+                // Собираем выбранные каналы (ИСПРАВЛЕННАЯ ЧАСТЬ)
+                const channelItems = document.querySelectorAll('.channel-item');
+                channelItems.forEach(item => {
+                    const checkbox = item.querySelector('.channel-checkbox > div');
+                    if (checkbox && checkbox.style.display === 'block') {
+                        const channelNameElement = item.querySelector('div > div:first-child > div:first-child');
+                        if (channelNameElement) {
+                            formData.channels.push(channelNameElement.textContent);
+                        }
+                    }
+                });
+
+                // Формируем HTML для отображения (ПРОВЕРЕННАЯ ВЕРСИЯ)
+                let reviewHTML = `
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 12px; color: #1a1a1a;">📋 Основная информация</h3>
+                        <div style="background: white; padding: 16px; border-radius: 8px;">
+                            <div style="margin-bottom: 8px;"><strong>Название:</strong> ${escapeHtml(formData.title)}</div>
+                            <div style="margin-bottom: 8px;"><strong>Описание:</strong> ${escapeHtml(formData.description)}</div>
+                            <div><strong>Медиа:</strong><br>${mediaPreview}</div>
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 12px; color: #1a1a1a;">🏆 Призы</h3>
+                        <div style="background: white; padding: 16px; border-radius: 8px;">
+                `;
+
+                if (formData.prizes.length > 0) {
+                    // Группируем призы по названию для красивого отображения
+                    const prizeGroups = {};
+                    formData.prizes.forEach(prize => {
+                        const key = `${prize.prize_name}|${prize.prize_description}`;
+                        if (!prizeGroups[key]) {
+                            prizeGroups[key] = {
+                                name: prize.prize_name,
+                                description: prize.prize_description,
+                                places: []
+                            };
+                        }
+                        prizeGroups[key].places.push(prize.place);
+                    });
+
+                    Object.values(prizeGroups).forEach(group => {
+                        group.places.sort((a, b) => a - b);
+
+                        // Объединяем последовательные места в диапазоны
+                        const ranges = [];
+                        let start = group.places[0];
+                        let end = group.places[0];
+
+                        for (let i = 1; i < group.places.length; i++) {
+                            if (group.places[i] === end + 1) {
+                                end = group.places[i];
+                            } else {
+                                ranges.push(start === end ? `${start}` : `${start}-${end}`);
+                                start = group.places[i];
+                                end = group.places[i];
+                            }
+                        }
+                        ranges.push(start === end ? `${start}` : `${start}-${end}`);
+
+                        const placesText = ranges.join(', ');
+                        reviewHTML += `
+                            <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #eee;">
+                                <div style="font-weight: 600; margin-bottom: 4px;">Места: ${placesText}</div>
+                                <div style="color: #666;">${escapeHtml(group.name)}</div>
+                                ${group.description ? `<div style="color: #888; font-size: 14px;">${escapeHtml(group.description)}</div>` : ''}
+                            </div>
+                        `;
+                    });
+                } else {
+                    reviewHTML += `<div style="color: #666; text-align: center; padding: 20px;">Призы не добавлены</div>`;
+                }
+
+                reviewHTML += `
+                        </div>
+                    </div>
+
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="margin-bottom: 12px; color: #1a1a1a;">⚙️ Настройки</h3>
+                        <div style="background: white; padding: 16px; border-radius: 8px;">
+                            <div style="margin-bottom: 8px;"><strong>Тип билетов:</strong> ${formData.ticketType === 'limited' ? 'Ограниченное количество' : 'Неограниченное количество'}</div>
+                            <div style="margin-bottom: 8px;"><strong>Количество билетов:</strong> ${formData.maxTickets}</div>
+                            <div style="margin-bottom: 8px;"><strong>Цена билета:</strong> ${formData.ticketPrice == 0 ? 'Бесплатно' : formData.ticketPrice + ' ₽'}</div>
+                            <div style="margin-bottom: 8px;"><strong>Начало:</strong> ${formData.startDate}</div>
+                            <div><strong>Завершение:</strong> ${formData.endDate}</div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 style="margin-bottom: 12px; color: #1a1a1a;">📢 Каналы для публикации</h3>
+                        <div style="background: white; padding: 16px; border-radius: 8px;">
+                `;
+
+                if (formData.channels.length > 0) {
+                    formData.channels.forEach(channel => {
+                        reviewHTML += `<div style="margin-bottom: 8px;">📺 ${escapeHtml(channel)}</div>`;
+                    });
+                } else {
+                    reviewHTML += `<div style="color: #666;">Каналы не выбраны</div>`;
+                }
+
+                reviewHTML += `
+                        </div>
+                    </div>
+                `;
+
+                reviewContent.innerHTML = reviewHTML;
+
+            } catch (error) {
+                console.error('Error loading review data:', error);
+                reviewContent.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: #ff4444;">
+                        <div>❌ Ошибка загрузки данных: ${error.message}</div>
+                    </div>
+                `;
+            }
+        }
+
+        async function createRaffle() {
+            // Показываем загрузку
+            document.getElementById('loading').style.display = 'block';
+            document.querySelectorAll('.step').forEach(s => s.style.display = 'none');
+
+            try {
+                const formData = new FormData();
+
+                // Основные данные
+                formData.append('telegram_id', userData.id);
+                formData.append('title', document.getElementById('title').value.trim());
+                formData.append('description', document.getElementById('description').value.trim());
+
+                // Медиа файл
+                const mediaFile = document.getElementById('media').files[0];
+                if (mediaFile) {
+                    formData.append('media', mediaFile);
+                    formData.append('media_type', mediaFile.type.startsWith('video') ? 'video' : 'photo');
+                } else {
+                    throw new Error('Медиа файл не загружен');
+                }
+
+                // НАСТРОЙКИ БИЛЕТОВ
+                const ticketType = document.getElementById('ticket-type').value;
+                formData.append('ticket_type', ticketType);
+
+                if (ticketType === 'limited') {
+                    const maxTickets = document.getElementById('max-tickets').value;
+                    formData.append('max_tickets', maxTickets);
+                } else {
+                    const predictedTickets = document.getElementById('predicted-tickets').value;
+                    formData.append('predicted_tickets', predictedTickets);
+                }
+
+                // Цена билета
+                const ticketPrice = document.getElementById('ticket-price').value;
+                formData.append('ticket_price', ticketPrice);
+
+                // Даты
+                const startDate = document.getElementById('start-date').value;
+                const endDate = document.getElementById('end-date').value;
+                if (startDate) formData.append('start_date', startDate);
+                if (endDate) formData.append('end_date', endDate);
+
+                // Призы
+                const prizes = [];
+                document.querySelectorAll('.prize-section').forEach((section) => {
+                    const fromInput = section.querySelector('.prize-from');
+                    const toInput = section.querySelector('.prize-to');
+                    const prizeNameInput = section.querySelector('.prize-name');
+                    const prizeDescInput = section.querySelector('.prize-description');
+
+                    if (prizeNameInput && prizeNameInput.value.trim()) {
+                        const from = parseInt(fromInput.value) || 1;
+                        const to = parseInt(toInput.value) || 1;
+                        const prizeName = prizeNameInput.value.trim();
+                        const prizeDescription = prizeDescInput ? prizeDescInput.value.trim() : '';
+
+                        // Создаем отдельную запись для каждого места в диапазоне
+                        for (let place = from; place <= to; place++) {
+                            prizes.push({
+                                place: place,  // Используем 'place' вместо 'from_place'/'to_place'
+                                prize_name: prizeName,
+                                prize_description: prizeDescription
+                            });
+                        }
+                    }
+                });
+
+                if (prizes.length === 0) {
+                    throw new Error('Добавьте хотя бы один приз');
+                }
+
+                formData.append('prizes', JSON.stringify(prizes));
+
+
+                // Каналы
+                const selectedChannels = [];
+                const channelItems = document.querySelectorAll('.channel-item');
+
+                channelItems.forEach(item => {
+                    const checkbox = item.querySelector('.channel-checkbox > div');
+                    if (checkbox && checkbox.style.display === 'block') {
+                        const channelId = item.getAttribute('data-channel-id');
+                        if (channelId) {
+                            selectedChannels.push(channelId);
+                        }
+                    }
+                });
+
+                if (selectedChannels.length === 0) {
+                    throw new Error('Выберите хотя бы один канал для публикации');
+                }
+
+                formData.append('selected_channels', selectedChannels.join(','));
+
+                // ЛОГИРУЕМ ДАННЫЕ
+                console.log('Creating raffle with data:');
+                console.log('Ticket type:', ticketType);
+                console.log('Prizes count:', prizes.length);
+
+                // Отправка на сервер
+                const response = await fetch('/api/raffle/create', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    // ПОКАЗЫВАЕМ УВЕДОМЛЕНИЕ В ВЕБ-ПРИЛОЖЕНИИ ВМЕСТО АВТОМАТИЧЕСКОГО ЗАКРЫТИЯ
+                    showSuccessMessage(result);
+                } else {
+                    throw new Error(result.error || 'Неизвестная ошибка');
+                }
+
+            } catch (error) {
+                console.error('Error creating raffle:', error);
+                showErrorMessage(error.message);
+            }
+        }
+
+        // Новая функция для показа успешного сообщения
+        function showSuccessMessage(result) {
+            const successHTML = `
+                <div style="text-align: center; padding: 40px 20px;">
+                    <div style="font-size: 64px; margin-bottom: 20px;">🎉</div>
+                    <h2 style="color: #28a745; margin-bottom: 16px;">Розыгрыш создан!</h2>
+                    <div style="background: #f8fff9; padding: 16px; border-radius: 12px; margin-bottom: 24px; border: 1px solid #c3e6cb;">
+                        <p style="margin-bottom: 12px; color: #155724;">${result.message || 'Розыгрыш успешно создан и отправлен в каналы!'}</p>
+                        ${result.channels_used ? `<p style="color: #155724;"><strong>Отправлено в каналов:</strong> ${result.channels_used} из ${result.total_selected_channels}</p>` : ''}
+                        ${result.raffle_id ? `<p style="color: #155724;"><strong>ID розыгрыша:</strong> #${result.raffle_id}</p>` : ''}
+                    </div>
+                    <p style="color: #666; margin-bottom: 32px;">
+                        Победные билеты зашифрованы и будут автоматически определены при завершении розыгрыша.
+                    </p>
+                    <button class="btn btn-success" onclick="closeWebApp()" style="width: 100%; padding: 16px; font-size: 18px;">
+                        ✅ Готово
+                    </button>
+                </div>
+            `;
+
+            document.getElementById('loading').innerHTML = successHTML;
+        }
+
+        // Новая функция для показа сообщения об ошибке
+        function showErrorMessage(errorMessage) {
+            const errorHTML = `
+                <div style="text-align: center; padding: 40px 20px;">
+                    <div style="font-size: 64px; margin-bottom: 20px;">❌</div>
+                    <h2 style="color: #dc3545; margin-bottom: 16px;">Ошибка</h2>
+                    <div style="background: #f8d7da; padding: 16px; border-radius: 12px; margin-bottom: 24px; border: 1px solid #f5c6cb;">
+                        <p style="color: #721c24; margin: 0;">${errorMessage}</p>
+                    </div>
+                    <div style="display: flex; gap: 12px;">
+                        <button class="btn btn-secondary" onclick="goBackToForm()" style="flex: 1;">
+                            ↩️ Назад к форме
+                        </button>
+                        <button class="btn btn-primary" onclick="closeWebApp()" style="flex: 1;">
+                            ❌ Закрыть
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('loading').innerHTML = errorHTML;
+        }
+
+        // Функция для возврата к форме
+        function goBackToForm() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById(`step${currentStep}`).style.display = 'block';
+            // Восстанавливаем стандартный контент загрузки
+            document.getElementById('loading').innerHTML = `
+                <div class="spinner"></div>
+                <p>Создаем розыгрыш...</p>
+            `;
+        }
+
+        // Функция для закрытия WebApp
+        function closeWebApp() {
+            if (isTelegramWebApp()) {
+                tg.close();
+            } else {
+                // Для браузера - показываем сообщение
+                alert('В режиме Telegram приложение закрылось бы автоматически');
+                // Можно добавить редирект или другую логику для браузера
+                window.location.reload();
+            }
+        }
+
+        // Эффект шапки при скролле (опционально)
+        function initHeaderEffects() {
+            const header = document.querySelector('header');
+            window.addEventListener('scroll', () => {
+                if (window.scrollY > 10) {
+                    header.classList.add('scrolled');
+                } else {
+                    header.classList.remove('scrolled');
+                }
+            });
+        }
+
+        // ==============================================
+        // ФУНКЦИИ ДЛЯ ПРОФИЛЯ
+        // ==============================================
+
+        // Показ модального окна профиля
+        function showProfile() {
+            document.getElementById('profileModal').style.display = 'block';
+            loadProfileData();
+        }
+
+        // Скрытие модального окна профиля
+        function hideProfile() {
+            document.getElementById('profileModal').style.display = 'none';
+        }
+
+        // Скрытие профиля и переход к созданию розыгрыша
+        function hideProfileAndCreateRaffle() {
+            hideProfile();
+            // Даем небольшую задержку для плавного перехода
+            setTimeout(() => {
+                showStep(1);
+            }, 300);
+        }
+
+        // Загрузка данных профиля
+        async function loadProfileData() {
+            try {
+                showProfileLoading();
+
+                const response = await fetch(`/api/user/profile/${userData.id}`);
+                const result = await response.json();
+
+                if (!result.success) {
+                    throw new Error(result.error || 'Failed to load profile');
+                }
+
+                const profileData = result;
+
+                // Обновляем информацию о пользователе
+                updateUserInfo(profileData.user);
+
+                // Обновляем статистику
+                updateStats(profileData.stats);
+
+                // Обновляем каналы
+                updateChannels(profileData.channels);
+
+                // Обновляем розыгрыши
+                updateRaffles(profileData.raffles);
+
+                hideProfileLoading();
+
+            } catch (error) {
+                console.error('Error loading profile data:', error);
+                showProfileError('Ошибка загрузки профиля: ' + error.message);
+            }
+        }
+
+        // Показать загрузку в профиле
+        function showProfileLoading() {
+            document.getElementById('profile-channels-list').innerHTML = '<div class="loading">Загрузка каналов...</div>';
+            document.getElementById('profile-raffles-list').innerHTML = '<div class="loading">Загрузка розыгрышей...</div>';
+        }
+
+        // Скрыть загрузку в профиле
+        function hideProfileLoading() {
+            // Загрузка скрывается автоматически при обновлении контента
+        }
+
+        // Показать ошибку в профиле
+        function showProfileError(message) {
+            document.getElementById('profile-channels-list').innerHTML = `
+                <div style="text-align: center; padding: 40px 20px; color: #ff4444;">
+                    <div>❌ ${message}</div>
+                </div>
+            `;
+            document.getElementById('profile-raffles-list').innerHTML = `
+                <div style="text-align: center; padding: 40px 20px; color: #ff4444;">
+                    <div>❌ ${message}</div>
+                </div>
+            `;
+        }
+
+        // Обновление информации о пользователе
+        function updateUserInfo(user) {
+            // Имя пользователя
+            const userName = user.first_name || user.username || 'Пользователь';
+            document.getElementById('profile-user-name').textContent = userName;
+
+            // Юзернейм
+            if (user.username) {
+                document.getElementById('profile-user-username').textContent = '@' + user.username;
+                document.getElementById('profile-user-username').style.display = 'block';
+            } else {
+                document.getElementById('profile-user-username').style.display = 'none';
+            }
+
+            // ID
+            document.getElementById('profile-user-id').textContent = user.telegram_id;
+
+            // Дата регистрации
+            if (user.created_at) {
+                const createdDate = new Date(user.created_at);
+                document.getElementById('profile-user-created').textContent = createdDate.toLocaleDateString('ru-RU');
+            }
+        }
+
+        // Обновление статистики
+        function updateStats(stats) {
+            if (!stats) {
+                stats = {
+                    total_raffles: 0,
+                    active_raffles: 0,
+                    total_tickets_sold: 0,
+                    total_revenue: 0,
+                    total_channels: 0
+                };
+            }
+
+            document.getElementById('stats-total-raffles').textContent = stats.total_raffles || 0;
+            document.getElementById('stats-active-raffles').textContent = stats.active_raffles || 0;
+            document.getElementById('stats-tickets-sold').textContent = stats.total_tickets_sold || 0;
+            document.getElementById('stats-revenue').textContent = formatCurrency(stats.total_revenue || 0);
+        }
+
+        // Обновление списка каналов
+        function updateChannels(channels) {
+            const channelsList = document.getElementById('profile-channels-list');
+            const channelsCount = document.getElementById('profile-channels-count');
+
+            if (!channels || channels.length === 0) {
+                channelsList.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: #666;">
+                        <div style="font-size: 48px; margin-bottom: 16px;">📺</div>
+                        <div style="font-weight: 600; margin-bottom: 8px;">Каналы не добавлены</div>
+                        <div style="font-size: 14px;">Добавьте каналы для публикации розыгрышей</div>
+                    </div>
+                `;
+                channelsCount.textContent = '0 каналов';
+                return;
+            }
+
+            channelsCount.textContent = `${channels.length} ${pluralize(channels.length, ['канал', 'канала', 'каналов'])}`;
+
+            channelsList.innerHTML = channels.map(channel => `
+                <div class="channel-item-profile">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px;">${escapeHtml(channel.channel_name)}</div>
+                        <div style="font-size: 12px; color: #28a745; background: #f8fff9; padding: 4px 8px; border-radius: 12px;">
+                            ✅ Добавлен
+                        </div>
+                    </div>
+                    <div style="color: #666; font-size: 14px; margin-bottom: 8px;">
+                        ${channel.channel_username ? `@${channel.channel_username}` : `ID: ${channel.channel_id}`}
+                    </div>
+                    <div style="color: #999; font-size: 12px;">
+                        Добавлен: ${new Date(channel.created_at).toLocaleDateString('ru-RU')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Обновление списка розыгрышей
+        function updateRaffles(raffles) {
+            const rafflesList = document.getElementById('profile-raffles-list');
+            const rafflesCount = document.getElementById('profile-raffles-count');
+
+            if (!raffles || raffles.length === 0) {
+                rafflesList.innerHTML = `
+                    <div style="text-align: center; padding: 40px 20px; color: #666;">
+                        <div style="font-size: 48px; margin-bottom: 16px;">🎁</div>
+                        <div style="font-weight: 600; margin-bottom: 8px;">Розыгрышей пока нет</div>
+                        <div style="font-size: 14px;">Создайте первый розыгрыш чтобы увидеть статистику</div>
+                    </div>
+                `;
+                rafflesCount.textContent = '0 розыгрышей';
+                return;
+            }
+
+            rafflesCount.textContent = `${raffles.length} ${pluralize(raffles.length, ['розыгрыш', 'розыгрыша', 'розыгрышей'])}`;
+
+            rafflesList.innerHTML = raffles.map(raffle => `
+                <div class="raffle-item-profile">
+                    <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 8px;">
+                        <div style="font-weight: 600; font-size: 16px; flex: 1;">${escapeHtml(raffle.title)}</div>
+                        <div style="font-size: 12px; color: ${raffle.is_active ? '#28a745' : '#6c757d'}; background: ${raffle.is_active ? '#f8fff9' : '#f8f9fa'}; padding: 4px 8px; border-radius: 12px; white-space: nowrap;">
+                            ${raffle.is_active ? '🟢 Активен' : '⚪ Завершен'}
+                        </div>
+                    </div>
+                    <div style="color: #666; font-size: 14px; margin-bottom: 12px; line-height: 1.4;">
+                        ${escapeHtml(raffle.description.substring(0, 120))}${raffle.description.length > 120 ? '...' : ''}
+                    </div>
+                    <div style="display: flex; justify-content: space-between; color: #666; font-size: 12px;">
+                        <span>🎫 Билетов: ${raffle.tickets_sold || 0}/${raffle.max_tickets || '∞'}</span>
+                        <span>💰 ${raffle.ticket_price == 0 ? 'Бесплатно' : raffle.ticket_price + ' ₽'}</span>
+                        <span>📅 ${new Date(raffle.created_at).toLocaleDateString('ru-RU')}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Вспомогательные функции
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('ru-RU', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            }).format(amount) + ' ₽';
+        }
+
+        function pluralize(number, forms) {
+            const cases = [2, 0, 1, 1, 1, 2];
+            return forms[(number % 100 > 4 && number % 100 < 20) ? 2 : cases[Math.min(number % 10, 5)]];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Открытие управления каналами через бота
+        function openChannelsManagement() {
+            tg.openTelegramLink(`https://t.me/${bot.get_me().username}?start=channels`);
+            hideProfile();
+        }
+
+        // Открытие инструкции по каналам
+        function openChannelsInstruction() {
+            // Получаем username бота из данных Telegram WebApp
+            if (tg && tg.initDataUnsafe) {
+                const botUsername = tg.initDataUnsafe.start_param || 'winby_test_bot';
+                tg.openTelegramLink(`https://t.me/${botUsername}?start=channels_help`);
+            } else {
+                // Fallback - открываем просто бота
+                tg.openTelegramLink(`https://t.me/winby_test_bot?start=channels_help`);
+            }
+            hideProfile();
+        }
+
+        // ==============================================
+        // ИНИЦИАЛИЗАЦИЯ ПРОФИЛЯ ПРИ ЗАГРУЗКЕ
+        // ==============================================
+
+        // В существующую функцию DOMContentLoaded добавляем:
+        document.addEventListener('DOMContentLoaded', function() {
+            tg.expand();
+            tg.ready();
+
+            // Получаем данные пользователя
+            const initData = tg.initDataUnsafe;
+            if (initData.user) {
+                userData = initData.user;
+                console.log('User data:', userData);
+            }
+
+            // Настройка обработчиков
+            setupEventListeners();
+
+            // Добавляем обработчик для кнопки профиля (если нужно предзагрузить данные)
+            // preloadProfileData();
+        });
+
+        // Предзагрузка данных профиля (опционально)
+        // function preloadProfileData() {
+        //     // Можно предзагрузить данные профиля при старте приложения
+        //     // loadProfileData();
+        // }
+
+        // Проверяем, открыто ли в Telegram WebApp
+        function isTelegramWebApp() {
+            return window.Telegram && window.Telegram.WebApp;
+        }
+
+        // Восстановление стандартного состояния загрузки
+        function resetLoadingState() {
+            document.getElementById('loading').innerHTML = `
+                <div class="spinner"></div>
+                <p>Создаем розыгрыш...</p>
+            `;
+            document.getElementById('loading').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
